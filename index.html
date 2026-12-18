@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的背单词程序</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card" id="mainCard">
+    <div class="top-header">
+      <span class="app-title">📖 单词卡片</span>
+      <div class="header-actions">
+        <button id="manageBtn" class="theme-btn" onclick="toggleManagePage()">⚙️ 词库</button>
+        <button id="themeBtn" class="theme-btn" onclick="toggleTheme()">🌙 夜间</button>
+      </div>
+    </div>
+
+        <div id="unitTabs" class="unit-tabs"></div>
+
+    <div id="studyPage">
+      <div class="mode-bar">
+        <button id="studyModeBtn" class="mode-btn active" onclick="startStudyMode()">学习新词</button>
+        <button id="dueModeBtn" class="mode-btn" onclick="startDueMode()">今日复习 (0)</button>
+        <button id="reviewModeBtn" class="mode-btn" onclick="startReviewMode()">全部已学 (0)</button>
+      </div>
+
+      <div id="reminderBanner" class="reminder-banner" style="display: none;" onclick="startDueMode()"></div>
+
+      <div class="group-bar" id="groupBar">
+        <button class="group-nav-btn" onclick="stepGroup(-1)">‹</button>
+        <div class="group-picker">
+          <button id="groupPickerBtn" class="group-picker-btn" onclick="toggleGroupMenu()">第 1 组</button>
+          <div id="groupMenu" class="group-menu" style="display: none;"></div>
+        </div>
+        <button class="group-nav-btn" onclick="stepGroup(1)">›</button>
+      </div>
+
+      <p id="progress"></p>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <p id="status"></p>
+
+      <div id="wordBox" class="word-box">
+        <h1 id="word"></h1>
+        <p id="meaning" style="display: none;"></p>
+      </div>
+
+      <div class="btn-group">
+        <button class="secondary-btn" onclick="speakWord()">🔊 朗读</button>
+        <button id="toggleBtn" class="secondary-btn" onclick="toggleMeaning()">显示中文</button>
+        <button class="secondary-btn" onclick="shuffleWords()">🔀 打乱</button>
+      </div>
+
+      <div class="btn-group">
+        <button class="know-btn" onclick="markWord(true)">认识</button>
+        <button class="unknow-btn" onclick="markWord(false)">不认识</button>
+      </div>
+    </div>
+
+    <div id="managePage" style="display: none;">
+      <div class="new-unit-row">
+        <input id="newUnitInput" type="text" placeholder="新建板块，例如：六级单词">
+        <button class="secondary-btn" onclick="createUnit()">+ 新建板块</button>
+      </div>
+
+      <hr>
+
+      <h3>添加或导入到当前板块</h3>
+      <div class="form-row">
+        <input id="enInput" type="text" placeholder="输入英文，例如：email">
+        <input id="zhInput" type="text" placeholder="输入中文，例如：电子邮件">
+        <button onclick="addWord()">添加单个单词</button>
+      </div>
+
+      <div class="import-box">
+        <div>批量导入词库（.txt 或 .csv，每行格式：英文,中文）</div>
+        <input type="file" id="fileInput" accept=".txt,.csv" onchange="importFile(event)">
+      </div>
+
+      <p id="tip"></p>
+
+      <hr>
+
+      <div id="listTitle" class="list-header">管理词库</div>
+      <input id="searchInput" type="text" class="search-input" placeholder="🔍 搜索英文或中文..." oninput="renderWordList()">
+      <ul id="wordList"></ul>
+      <ul id="wordList"></ul>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

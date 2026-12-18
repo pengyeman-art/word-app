@@ -19,8 +19,10 @@ if (!fs.existsSync(wrapperJar)) {
 }
 
 function resolveJava() {
-  const home = process.env.JAVA_HOME;
+  let home = process.env.JAVA_HOME;
   if (home) {
+    // Windows installers often set JAVA_HOME with surrounding quotes.
+    home = home.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1");
     const candidate = path.join(
       home,
       "bin",

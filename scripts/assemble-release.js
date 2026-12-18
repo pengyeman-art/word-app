@@ -6,32 +6,44 @@ const fs = require("fs");
 const path = require("path");
 
 const androidDir = path.join(__dirname, "..", "android");
-const isWin = process.platform === "win32";
-const gradlewPath = path.join(androidDir, isWin ? "gradlew.bat" : "gradlew");
+const wrapperJar = path.join(
+  androidDir,
+  "gradle",
+  "wrapper",
+  "gradle-wrapper.jar"
+);
 
-if (!fs.existsSync(gradlewPath)) {
-  console.error("Gradle wrapper not found at " + gradlewPath);
+if (!fs.existsSync(wrapperJar)) {
+  console.error("Gradle wrapper JAR not found at " + wrapperJar);
   process.exit(1);
 }
 
-let result;
-if (isWin) {
-  // cmd /S /C strips the outer pair of quotes. Wrap the whole command so a
-  // spaced absolute path stays one token: ""C:\path\gradlew.bat" assembleRelease"
-  const comspec = process.env.ComSpec || "cmd.exe";
-  const cmdline = '""' + gradlewPath + '" assembleRelease"';
-  result = spawnSync(comspec, ["/d", "/s", "/c", cmdline], {
-    cwd: androidDir,
-    stdio: "inherit",
-    windowsVerbatimArguments: true
-  });
-} else {
-  result = spawnSync(gradlewPath, ["assembleRelease"], {
-    cwd: androidDir,
-    stdio: "inherit",
-    shell: false
-  });
+function resolveJava() {
+  const home = process.env.JAVA_HOME;
+  if (home) {
+    const candidate = path.join(
+      home,
+      "bin",
+      process.platform === "win32" ? "java.exe" : "java"
+    );
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return "java";
 }
+
+const javaBin = resolveJava();
+
+// Run the wrapper JAR directly — no .bat/cmd quoting, works with spaces in paths.
+const result = spawnSync(
+  javaBin,
+  ["-jar", wrapperJar, "assembleRelease"],
+  {
+    cwd: androidDir,
+    stdio: "inherit",
+    shell: false,
+    env: process.env
+  }
+);
 
 if (result.error) {
   console.error(result.error.message);

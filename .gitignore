@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Capacitor / Android build outputs
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+android/captures/
+android/.idea/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Signing secrets — keystore + password live in Project store, not in git
+android/keystore.properties
+android/keystore/
+*.jks
+*.keystore
+
+# Optional local env
+.env
+.env.*

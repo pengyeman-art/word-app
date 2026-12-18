@@ -1,6 +1,13 @@
 const GROUP_SIZE = 40;
 const EBBINGHAUS_DAYS = [1, 2, 4, 7, 15, 30];
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+const MAX_IMPORT_LINES = 20000;
+const MAX_WORD_FIELD_LEN = 200;
+/** Soft cap for *new* unit names only; existing saved names are preserved as-is. */
+const MAX_UNIT_NAME_LEN = 40;
+/** Absolute ceiling against pathological storage keys (does not truncate existing names below this). */
+const MAX_STORED_UNIT_NAME_LEN = 500;
 
 const defaultWords = [
   { en: "morning", zh: "早晨" },
@@ -26,37 +33,137 @@ let isSubReview = false;
 let currentIndex = 0;
 let isManageOpen = false;
 
+function safeParseJSON(raw) {
+  if (raw == null || raw === "") return null;
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    return null;
+  }
+}
+
+function isPlainObject(value) {
+  return Object.prototype.toString.call(value) === "[object Object]";
+}
+
+function sanitizeWordList(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (!isPlainObject(item)) continue;
+    const en = typeof item.en === "string" ? item.en.trim().slice(0, MAX_WORD_FIELD_LEN) : "";
+    const zh = typeof item.zh === "string" ? item.zh.trim().slice(0, MAX_WORD_FIELD_LEN) : "";
+    if (en && zh) out.push({ en: en, zh: zh });
+  }
+  return out;
+}
+
+function sanitizeLearned(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    if (typeof list[i] === "string" && list[i]) {
+      out.push(list[i].slice(0, MAX_WORD_FIELD_LEN));
+    }
+  }
+  return out;
+}
+
+function sanitizeSchedule(raw) {
+  if (!isPlainObject(raw)) return Object.create(null);
+  // Null-prototype map: keys like "constructor" / "prototype" are normal vocab words.
+  const out = Object.create(null);
+  const keys = Object.keys(raw);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (typeof key !== "string" || key === "") continue;
+    const rec = raw[key];
+    if (!isPlainObject(rec)) continue;
+    const stage = Number(rec.stage);
+    const nextReview = Number(rec.nextReview);
+    if (!Number.isFinite(stage) || !Number.isFinite(nextReview)) continue;
+    out[key.slice(0, MAX_WORD_FIELD_LEN)] = {
+      stage: Math.max(0, Math.min(EBBINGHAUS_DAYS.length - 1, Math.floor(stage))),
+      nextReview: Math.floor(nextReview)
+    };
+  }
+  return out;
+}
+
+function emptyUnit() {
+  return { words: [], learned: [], schedule: Object.create(null), currentGroup: 0 };
+}
+
+function sanitizeUnit(raw) {
+  if (!isPlainObject(raw)) return emptyUnit();
+  return {
+    words: sanitizeWordList(raw.words),
+    learned: sanitizeLearned(raw.learned),
+    schedule: sanitizeSchedule(raw.schedule),
+    currentGroup: Math.max(0, Number(raw.currentGroup) || 0)
+  };
+}
+
+function sanitizeUnits(raw) {
+  if (!isPlainObject(raw)) return null;
+  // Null-prototype map so unit names never collide with Object.prototype.
+  const out = Object.create(null);
+  const keys = Object.keys(raw);
+  for (let i = 0; i < keys.length; i++) {
+    const name = keys[i];
+    // Preserve existing decks: do not drop by the soft new-name limit.
+    if (typeof name !== "string" || name === "") continue;
+    if (name.length > MAX_STORED_UNIT_NAME_LEN) continue;
+    out[name] = sanitizeUnit(raw[name]);
+  }
+  return out;
+}
+
+function createDefaultUnits() {
+  const out = Object.create(null);
+  out["小学单词"] = {
+    words: defaultWords.slice(),
+    learned: [],
+    schedule: Object.create(null),
+    currentGroup: 0
+  };
+  out["初中单词"] = emptyUnit();
+  out["高中单词"] = emptyUnit();
+  out["四级单词"] = emptyUnit();
+  return out;
+}
+
 function initUnits() {
-  const savedUnits = localStorage.getItem("myUnits");
-  if (savedUnits) {
-    units = JSON.parse(savedUnits);
+  const savedUnits = sanitizeUnits(safeParseJSON(localStorage.getItem("myUnits")));
+  if (savedUnits && Object.keys(savedUnits).length > 0) {
+    units = savedUnits;
     for (let i = 0; i < DEFAULT_UNIT_NAMES.length; i++) {
       const name = DEFAULT_UNIT_NAMES[i];
       if (!units[name]) {
-        units[name] = { words: [], learned: [], schedule: {}, currentGroup: 0 };
+        units[name] = emptyUnit();
       }
     }
   } else {
-    const oldWords = localStorage.getItem("myWords");
-    const oldLearned = localStorage.getItem("myLearned");
-    const oldSchedule = localStorage.getItem("mySchedule");
-    const oldGroup = Number(localStorage.getItem("myGroup")) || 0;
+    const oldWords = sanitizeWordList(safeParseJSON(localStorage.getItem("myWords")));
+    const oldLearned = sanitizeLearned(safeParseJSON(localStorage.getItem("myLearned")));
+    const oldSchedule = sanitizeSchedule(safeParseJSON(localStorage.getItem("mySchedule")));
+    const oldGroup = Math.max(0, Number(localStorage.getItem("myGroup")) || 0);
 
-    units = {
-      "小学单词": {
-        words: oldWords ? JSON.parse(oldWords) : defaultWords.slice(),
-        learned: oldLearned ? JSON.parse(oldLearned) : [],
-        schedule: oldSchedule ? JSON.parse(oldSchedule) : {},
-        currentGroup: oldGroup
-      },
-      "初中单词": { words: [], learned: [], schedule: {}, currentGroup: 0 },
-      "高中单词": { words: [], learned: [], schedule: {}, currentGroup: 0 },
-      "四级单词": { words: [], learned: [], schedule: {}, currentGroup: 0 }
+    units = createDefaultUnits();
+    units["小学单词"] = {
+      words: oldWords.length ? oldWords : defaultWords.slice(),
+      learned: oldLearned,
+      schedule: oldSchedule || Object.create(null),
+      currentGroup: oldGroup
     };
   }
 
   const savedCurrent = localStorage.getItem("myCurrentUnit");
-  currentUnitName = savedCurrent && units[savedCurrent] ? savedCurrent : "小学单词";
+  currentUnitName =
+    typeof savedCurrent === "string" && savedCurrent && Object.prototype.hasOwnProperty.call(units, savedCurrent)
+      ? savedCurrent
+      : "小学单词";
   saveUnits();
   loadUnitState();
 }
@@ -70,7 +177,9 @@ function loadUnitState() {
   const unit = units[currentUnitName];
   words = unit.words;
   learnedSet = new Set(unit.learned || []);
-  schedule = unit.schedule || {};
+  schedule = unit.schedule && typeof unit.schedule === "object"
+    ? unit.schedule
+    : Object.create(null);
   currentGroup = Number(unit.currentGroup) || 0;
 }
 
@@ -176,18 +285,19 @@ function changeUnit(name) {
 function createUnit() {
   const input = document.getElementById("newUnitInput");
   const tip = document.getElementById("tip");
-  const name = input.value.trim();
+  const rawName = input.value.trim();
+  const name = rawName.slice(0, MAX_UNIT_NAME_LEN);
 
-  if (name === "") {
+  if (rawName === "") {
     tip.textContent = "请先输入新板块的名称哦。";
     return;
   }
-  if (units[name]) {
+  if (Object.prototype.hasOwnProperty.call(units, name)) {
     tip.textContent = "板块「" + name + "」已经存在啦。";
     return;
   }
 
-  units[name] = { words: [], learned: [], schedule: {}, currentGroup: 0 };
+  units[name] = emptyUnit();
   currentUnitName = name;
   input.value = "";
   saveUnits();
@@ -625,8 +735,8 @@ function addWord() {
   const zhInput = document.getElementById("zhInput");
   const tip = document.getElementById("tip");
 
-  const en = enInput.value.trim();
-  const zh = zhInput.value.trim();
+  const en = enInput.value.trim().slice(0, MAX_WORD_FIELD_LEN);
+  const zh = zhInput.value.trim().slice(0, MAX_WORD_FIELD_LEN);
 
   if (en === "" || zh === "") {
     tip.textContent = "请把英文和中文都填完整哦。";
@@ -649,12 +759,25 @@ function addWord() {
 
 function importFile(event) {
   const file = event.target.files[0];
+  const tip = document.getElementById("tip");
   if (!file) return;
+
+  if (file.size > MAX_IMPORT_BYTES) {
+    tip.textContent = "导入文件太大了（上限约 2MB），请拆成更小的文件再试。";
+    event.target.value = "";
+    return;
+  }
 
   const reader = new FileReader();
   reader.onload = function (e) {
-    const text = e.target.result;
+    const text = typeof e.target.result === "string" ? e.target.result : "";
     const lines = text.split(/\r?\n/);
+    if (lines.length > MAX_IMPORT_LINES) {
+      tip.textContent = "导入行数过多（上限 " + MAX_IMPORT_LINES + " 行），请拆分后再导入。";
+      event.target.value = "";
+      return;
+    }
+
     let addedCount = 0;
     let skippedCount = 0;
 
@@ -665,8 +788,8 @@ function importFile(event) {
       const parts = line.split(/[,，\t]/);
       if (parts.length < 2) continue;
 
-      const en = parts[0].trim();
-      const zh = parts.slice(1).join("，").trim();
+      const en = parts[0].trim().slice(0, MAX_WORD_FIELD_LEN);
+      const zh = parts.slice(1).join("，").trim().slice(0, MAX_WORD_FIELD_LEN);
       if (en === "" || zh === "") continue;
 
       const exists = words.some(function (item) {
@@ -682,7 +805,7 @@ function importFile(event) {
     }
 
     saveCurrentUnitProgress();
-    document.getElementById("tip").textContent =
+    tip.textContent =
       "已导入到「" + currentUnitName + "」：新增 " + addedCount + " 个，跳过 " + skippedCount + " 个重复单词！";
     event.target.value = "";
     renderUnitSelect();
@@ -691,6 +814,11 @@ function importFile(event) {
     if (mode === "study") {
       loadCurrentGroup();
     }
+  };
+
+  reader.onerror = function () {
+    tip.textContent = "读取文件失败，请换一个文本文件再试。";
+    event.target.value = "";
   };
 
   reader.readAsText(file, "UTF-8");

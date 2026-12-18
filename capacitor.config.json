@@ -1,0 +1,12 @@
+{
+  "appId": "art.pengyeman.worddeck",
+  "appName": "单词卡片",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#e7f0ec"
+  }
+}

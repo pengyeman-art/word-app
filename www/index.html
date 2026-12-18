@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'">
+  <title>单词卡片 · Word Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="card" id="mainCard">
+      <header class="top-header">
+        <div class="brand-block">
+          <p class="brand-mark">Word Deck</p>
+          <h1 class="app-title">单词卡片</h1>
+        </div>
+        <div class="header-actions">
+          <button id="manageBtn" class="theme-btn" onclick="toggleManagePage()" type="button">词库</button>
+          <button id="themeBtn" class="theme-btn" onclick="toggleTheme()" type="button">夜间</button>
+        </div>
+      </header>
+
+      <div id="unitTabs" class="unit-tabs"></div>
+
+      <div id="studyPage" class="page-panel">
+        <div class="mode-bar" role="tablist" aria-label="学习模式">
+          <button id="studyModeBtn" class="mode-btn active" onclick="startStudyMode()" type="button">学习新词</button>
+          <button id="dueModeBtn" class="mode-btn" onclick="startDueMode()" type="button">今日复习 (0)</button>
+          <button id="reviewModeBtn" class="mode-btn" onclick="startReviewMode()" type="button">全部已学 (0)</button>
+        </div>
+
+        <div id="reminderBanner" class="reminder-banner" style="display: none;" onclick="startDueMode()"></div>
+
+        <div class="group-bar" id="groupBar">
+          <button class="group-nav-btn" onclick="stepGroup(-1)" type="button" aria-label="上一组">‹</button>
+          <div class="group-picker">
+            <button id="groupPickerBtn" class="group-picker-btn" onclick="toggleGroupMenu()" type="button">第 1 组</button>
+            <div id="groupMenu" class="group-menu" style="display: none;"></div>
+          </div>
+          <button class="group-nav-btn" onclick="stepGroup(1)" type="button" aria-label="下一组">›</button>
+        </div>
+
+        <div class="progress-meta">
+          <p id="progress"></p>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <p id="status"></p>
+
+        <div id="wordBox" class="word-box" role="region" aria-live="polite">
+          <h2 id="word"></h2>
+          <p id="meaning" style="display: none;"></p>
+        </div>
+
+        <div class="btn-group utility-actions">
+          <button class="secondary-btn" onclick="speakWord()" type="button">朗读</button>
+          <button id="toggleBtn" class="secondary-btn" onclick="toggleMeaning()" type="button">显示中文</button>
+          <button class="secondary-btn" onclick="shuffleWords()" type="button">打乱</button>
+        </div>
+
+        <div class="btn-group verdict-actions">
+          <button class="know-btn" onclick="markWord(true)" type="button">认识</button>
+          <button class="unknow-btn" onclick="markWord(false)" type="button">不认识</button>
+        </div>
+      </div>
+
+      <div id="managePage" class="page-panel manage-page" style="display: none;">
+        <section class="manage-section">
+          <h3>新建板块</h3>
+          <div class="new-unit-row">
+            <input id="newUnitInput" type="text" placeholder="例如：六级单词" autocomplete="off">
+            <button class="secondary-btn" onclick="createUnit()" type="button">新建</button>
+          </div>
+        </section>
+
+        <section class="manage-section">
+          <h3>添加或导入到当前板块</h3>
+          <div class="form-row">
+            <input id="enInput" type="text" placeholder="英文，例如：email" autocomplete="off">
+            <input id="zhInput" type="text" placeholder="中文，例如：电子邮件" autocomplete="off">
+            <button onclick="addWord()" type="button">添加单个单词</button>
+          </div>
+
+          <div class="import-box">
+            <div class="import-label">批量导入（.txt / .csv，每行：英文,中文）</div>
+            <input type="file" id="fileInput" accept=".txt,.csv" onchange="importFile(event)">
+          </div>
+
+          <p id="tip"></p>
+        </section>
+
+        <section class="manage-section manage-list-section">
+          <div id="listTitle" class="list-header">管理词库</div>
+          <input id="searchInput" type="text" class="search-input" placeholder="搜索英文或中文…" oninput="renderWordList()" autocomplete="off">
+          <ul id="wordList"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

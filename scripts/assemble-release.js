@@ -2,16 +2,22 @@
 "use strict";
 
 const { spawnSync } = require("child_process");
+const fs = require("fs");
 const path = require("path");
 
 const androidDir = path.join(__dirname, "..", "android");
 const isWin = process.platform === "win32";
-const gradlew = isWin ? "gradlew.bat" : "./gradlew";
+const gradlewPath = path.join(androidDir, isWin ? "gradlew.bat" : "gradlew");
 
-const result = spawnSync(gradlew, ["assembleRelease"], {
+if (!fs.existsSync(gradlewPath)) {
+  console.error("Gradle wrapper not found at " + gradlewPath);
+  process.exit(1);
+}
+
+const result = spawnSync(gradlewPath, ["assembleRelease"], {
   cwd: androidDir,
   stdio: "inherit",
-  shell: isWin
+  shell: false
 });
 
 if (result.error) {

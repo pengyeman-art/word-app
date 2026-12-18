@@ -16,18 +16,15 @@ if (!fs.existsSync(gradlewPath)) {
 
 let result;
 if (isWin) {
-  // Absolute path inside cmd /c: .bat needs a shell, but cwd search is not used
-  // (avoids NoDefaultCurrentDirectoryInExePath failures).
+  // cmd /S /C strips the outer pair of quotes. Wrap the whole command so a
+  // spaced absolute path stays one token: ""C:\path\gradlew.bat" assembleRelease"
   const comspec = process.env.ComSpec || "cmd.exe";
-  result = spawnSync(
-    comspec,
-    ["/d", "/s", "/c", '"' + gradlewPath + '" assembleRelease'],
-    {
-      cwd: androidDir,
-      stdio: "inherit",
-      windowsVerbatimArguments: true
-    }
-  );
+  const cmdline = '""' + gradlewPath + '" assembleRelease"';
+  result = spawnSync(comspec, ["/d", "/s", "/c", cmdline], {
+    cwd: androidDir,
+    stdio: "inherit",
+    windowsVerbatimArguments: true
+  });
 } else {
   result = spawnSync(gradlewPath, ["assembleRelease"], {
     cwd: androidDir,

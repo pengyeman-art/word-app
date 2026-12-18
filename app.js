@@ -87,13 +87,13 @@ function applySavedTheme() {
   const savedTheme = localStorage.getItem("myTheme");
   const isDark = savedTheme === "dark";
   document.body.classList.toggle("dark", isDark);
-  document.getElementById("themeBtn").textContent = isDark ? "☀️ 日间" : "🌙 夜间";
+  document.getElementById("themeBtn").textContent = isDark ? "日间" : "夜间";
 }
 
 function toggleTheme() {
   const isDark = document.body.classList.toggle("dark");
   localStorage.setItem("myTheme", isDark ? "dark" : "light");
-  document.getElementById("themeBtn").textContent = isDark ? "☀️ 日间" : "🌙 夜间";
+  document.getElementById("themeBtn").textContent = isDark ? "日间" : "夜间";
 }
 
 function toggleManagePage() {
@@ -109,14 +109,14 @@ function toggleManagePage() {
     managePage.classList.remove("word-animate");
     void managePage.offsetWidth;
     managePage.classList.add("word-animate");
-    manageBtn.textContent = "← 背单词";
+    manageBtn.textContent = "返回学习";
   } else {
     managePage.style.display = "none";
     studyPage.style.display = "block";
     studyPage.classList.remove("word-animate");
     void studyPage.offsetWidth;
     studyPage.classList.add("word-animate");
-    manageBtn.textContent = "⚙️ 词库";
+    manageBtn.textContent = "词库";
   }
 }
 
@@ -126,7 +126,7 @@ function launchCelebration() {
   void card.offsetWidth;
   card.classList.add("card-celebrate");
 
-  const colors = ["#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4"];
+  const colors = ["#2d8a78", "#1d7a4c", "#c9a227", "#4db89e", "#c85a4a", "#6ecfb5"];
   for (let i = 0; i < 28; i++) {
     const piece = document.createElement("div");
     piece.className = "confetti-piece";
@@ -233,7 +233,7 @@ function renderGroupSelect() {
   menu.style.display = "none";
 
   if (words.length === 0) {
-    btn.textContent = "暂无单词（点 ⚙️ 词库添加）";
+    btn.textContent = "暂无单词（点「词库」添加）";
     return;
   }
 
@@ -319,7 +319,7 @@ function updateModeUI() {
   const banner = document.getElementById("reminderBanner");
   if (dueCount > 0 && mode !== "due") {
     banner.style.display = "block";
-    banner.textContent = "⏰ 「" + currentUnitName + "」今天有 " + dueCount + " 个单词到期需要复习，点这里开始 →";
+    banner.textContent = "「" + currentUnitName + "」今天有 " + dueCount + " 个单词到期需要复习，点这里开始 →";
   } else {
     banner.style.display = "none";
   }
@@ -392,7 +392,7 @@ function showWord() {
   if (studyList.length === 0) {
     if (mode === "due") {
       document.getElementById("progress").textContent = "今日艾宾浩斯复习全部完成";
-      document.getElementById("word").textContent = "已完成 🎉";
+      document.getElementById("word").textContent = "已完成";
       progressFill.style.width = "100%";
     } else {
       document.getElementById("progress").textContent = "「" + currentUnitName + "」还没有单词";
@@ -531,11 +531,11 @@ function markWord(isKnown) {
       if (currentGroup + 1 < totalGroups) {
         const finishedGroup = currentGroup + 1;
         currentGroup = currentGroup + 1;
-        status.textContent = "🎉 第 " + finishedGroup + " 组全部掌握！已自动进入第 " + (currentGroup + 1) + " 组。";
+        status.textContent = "第 " + finishedGroup + " 组全部掌握！已自动进入第 " + (currentGroup + 1) + " 组。";
         loadCurrentGroup();
         return;
       } else {
-        status.textContent = "🎉 太棒了！「" + currentUnitName + "」全部 " + totalGroups + " 组都学完了！";
+        status.textContent = "太棒了！「" + currentUnitName + "」全部 " + totalGroups + " 组都学完了！";
         loadCurrentGroup();
         return;
       }
@@ -544,12 +544,12 @@ function markWord(isKnown) {
       unknownWords = [];
       isSubReview = false;
       currentIndex = 0;
-      status.textContent = "🎉 今日到期的单词已全部复习完啦！";
+      status.textContent = "今日到期的单词已全部复习完啦！";
       updateModeUI();
       showWord();
       return;
     } else {
-      status.textContent = "🎉 太棒了，已学单词全部复习完一轮！";
+      status.textContent = "太棒了，已学单词全部复习完一轮！";
       studyList = getLearnedWordList();
       unknownWords = [];
       isSubReview = false;

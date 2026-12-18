@@ -15,7 +15,7 @@ cp /path/to/internal/keystore/worddeck-release.jks android/keystore/worddeck-rel
 cp /path/to/internal/keystore/keystore.properties android/keystore.properties
 ```
 
-2. From the repo root:
+2. From the repo root (Node scripts work on Windows and Unix):
 
 ```
 npm run build:apk

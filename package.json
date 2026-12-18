@@ -4,10 +4,10 @@
   "description": "单词卡片 · Word Deck — offline vocabulary study app",
   "private": true,
   "scripts": {
-    "sync-web": "mkdir -p www && cp index.html app.js style.css www/",
+    "sync-web": "node scripts/sync-web.js",
     "cap:sync": "npm run sync-web && npx cap sync android",
     "icons": "npx capacitor-assets generate --android",
-    "build:apk": "npm run sync-web && npx cap sync android && cd android && ./gradlew assembleRelease"
+    "build:apk": "npm run sync-web && npx cap sync android && node scripts/assemble-release.js"
   },
   "repository": {
     "type": "git",

@@ -1,10 +1,11 @@
 :root {
   color-scheme: light;
   --bg-base: #e7f0ec;
-  --bg: radial-gradient(1200px 600px at 12% -10%, rgba(45, 138, 120, 0.18), transparent 55%),
-    radial-gradient(900px 500px at 90% 10%, rgba(201, 162, 39, 0.12), transparent 50%),
-    linear-gradient(165deg, #edf5f1 0%, #e4eeea 48%, #dce8e3 100%);
+  --bg-glow-1: radial-gradient(1200px 600px at 12% -10%, rgba(45, 138, 120, 0.18), transparent 55%);
+  --bg-glow-2: radial-gradient(900px 500px at 90% 10%, rgba(201, 162, 39, 0.12), transparent 50%);
+  --bg-wash: linear-gradient(165deg, #edf5f1 0%, #e4eeea 48%, #dce8e3 100%);
   --card-bg: rgba(252, 253, 252, 0.88);
+  --menu-bg: #fcfdfc;
   --card-border: rgba(28, 64, 56, 0.08);
   --text: #1a2e28;
   --muted: #5f746c;
@@ -37,10 +38,11 @@
 body.dark {
   color-scheme: dark;
   --bg-base: #0f1714;
-  --bg: radial-gradient(1000px 520px at 15% -5%, rgba(45, 138, 120, 0.22), transparent 55%),
-    radial-gradient(800px 420px at 92% 8%, rgba(201, 162, 39, 0.08), transparent 48%),
-    linear-gradient(165deg, #121c18 0%, #0f1714 50%, #15201c 100%);
+  --bg-glow-1: radial-gradient(1000px 520px at 15% -5%, rgba(45, 138, 120, 0.22), transparent 55%);
+  --bg-glow-2: radial-gradient(800px 420px at 92% 8%, rgba(201, 162, 39, 0.08), transparent 48%);
+  --bg-wash: linear-gradient(165deg, #121c18 0%, #0f1714 50%, #15201c 100%);
   --card-bg: rgba(22, 32, 28, 0.92);
+  --menu-bg: #16201c;
   --card-border: rgba(180, 210, 198, 0.1);
   --text: #e8f2ed;
   --muted: #9bb0a6;
@@ -83,8 +85,10 @@ body {
   background-image:
     linear-gradient(rgba(31, 111, 91, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(31, 111, 91, 0.035) 1px, transparent 1px),
-    var(--bg);
-  background-size: 28px 28px, 28px 28px, auto;
+    var(--bg-glow-1),
+    var(--bg-glow-2),
+    var(--bg-wash);
+  background-size: 28px 28px, 28px 28px, auto, auto, auto;
   background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-ui);
@@ -299,7 +303,7 @@ body.dark .unit-tab:hover {
   width: 210px;
   max-height: 220px;
   overflow-y: auto;
-  background: var(--card-bg);
+  background: var(--menu-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow);

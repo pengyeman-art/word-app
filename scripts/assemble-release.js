@@ -14,13 +14,27 @@ if (!fs.existsSync(gradlewPath)) {
   process.exit(1);
 }
 
-// Absolute path so cwd is not searched (NoDefaultCurrentDirectoryInExePath).
-// On Windows, .bat files require a shell; Unix can exec the wrapper directly.
-const result = spawnSync(gradlewPath, ["assembleRelease"], {
-  cwd: androidDir,
-  stdio: "inherit",
-  shell: isWin
-});
+let result;
+if (isWin) {
+  // Absolute path inside cmd /c: .bat needs a shell, but cwd search is not used
+  // (avoids NoDefaultCurrentDirectoryInExePath failures).
+  const comspec = process.env.ComSpec || "cmd.exe";
+  result = spawnSync(
+    comspec,
+    ["/d", "/s", "/c", '"' + gradlewPath + '" assembleRelease'],
+    {
+      cwd: androidDir,
+      stdio: "inherit",
+      windowsVerbatimArguments: true
+    }
+  );
+} else {
+  result = spawnSync(gradlewPath, ["assembleRelease"], {
+    cwd: androidDir,
+    stdio: "inherit",
+    shell: false
+  });
+}
 
 if (result.error) {
   console.error(result.error.message);
